@@ -22,6 +22,7 @@ export interface FleetRoute {
 export interface FleetVehicleOnRoute {
   vin: string;
   name: string | null;
+  vehicleType: string | null;
   routeId: string;
   status: Extract<TrackingStatus, 'on_time' | 'delayed'>;
   statusLabel: string;

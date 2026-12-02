@@ -31,6 +31,8 @@ export function VehicleStatusTab({ vin }: { vin: string }) {
     retry: false,
   });
 
+  const currentLocation = data?.location ?? null;
+
   const mapRoutes = useMemo<RouteMapRoute[]>(() => {
     if (!activeRouteId || !routesQuery.data) return [];
     const matched = routesQuery.data.routes.find((r) => r.id === activeRouteId);
@@ -49,9 +51,12 @@ export function VehicleStatusTab({ vin }: { vin: string }) {
           name: matched.destination.name,
           position: { lat: matched.destination.latitude, lng: matched.destination.longitude },
         },
+        splitPoint: currentLocation
+          ? { lat: currentLocation.latitude, lng: currentLocation.longitude }
+          : undefined,
       },
     ];
-  }, [activeRouteId, routesQuery.data]);
+  }, [activeRouteId, routesQuery.data, currentLocation]);
 
   const mapMarkers = useMemo<RouteMapMarker[]>(() => {
     if (!data?.location) return [];
@@ -60,6 +65,7 @@ export function VehicleStatusTab({ vin }: { vin: string }) {
         id: data.vin,
         vin: data.vin,
         vehicleName: data.vehicle?.name ?? null,
+        vehicleType: data.vehicle?.vehicle_type ?? null,
         position: { lat: data.location.latitude, lng: data.location.longitude },
         status: data.status,
         label: data.vehicle?.name ?? data.vin,

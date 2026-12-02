@@ -15,6 +15,7 @@ export interface RouteMapRoute {
   path: LatLng[];
   start: RouteMapPlace;
   destination: RouteMapPlace;
+  splitPoint?: LatLng;
 }
 
 export interface RouteMapMarker {
@@ -24,6 +25,7 @@ export interface RouteMapMarker {
   label: string;
   vin?: string;
   vehicleName?: string | null;
+  vehicleType?: string | null;
   elapsedMinutes?: number | null;
   statusLabel?: string;
 }

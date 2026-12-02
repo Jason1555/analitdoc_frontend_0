@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Info, Search, SlidersHorizontal, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronDown, ChevronUp, Info, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { DocumentType, MatchType, VehicleSearchHit, VehicleSearchParams } from '@/api/types';
 import { searchVehicles } from '@/api/vehicles';
 import { Badge, Button, EmptyState, ErrorState, Input, Select, Spinner } from '@/components/ui';
@@ -30,12 +31,14 @@ function hasAnySearchParam(params: VehicleSearchParams): boolean {
 }
 
 export function VehicleSearchSidebar({ selectedVin, onSelectVehicle }: VehicleSearchSidebarProps) {
+  const navigate = useNavigate();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [q, setQ] = useState('');
   const [vinFilter, setVinFilter] = useState('');
   const [plateFilter, setPlateFilter] = useState('');
   const [ownerFilter, setOwnerFilter] = useState('');
   const [docTypeFilter, setDocTypeFilter] = useState<DocumentType | ''>('');
+  const [trackedVins, setTrackedVins] = useState<string[]>([]);
 
   const rawParams = useMemo<VehicleSearchParams>(
     () => ({
@@ -75,6 +78,20 @@ export function VehicleSearchSidebar({ selectedVin, onSelectVehicle }: VehicleSe
     setPlateFilter('');
     setOwnerFilter('');
     setDocTypeFilter('');
+  };
+
+  const trackedSet = useMemo(() => new Set(trackedVins), [trackedVins]);
+
+  const toggleTrackedVin = (vin: string) => {
+    setTrackedVins((prev) =>
+      prev.includes(vin) ? prev.filter((item) => item !== vin) : [...prev, vin],
+    );
+  };
+
+  const handleTrackSelected = () => {
+    if (trackedVins.length === 0) return;
+    const encoded = trackedVins.map((v) => encodeURIComponent(v)).join(',');
+    navigate(`/routes?vins=${encoded}`);
   };
 
   const semanticNotice =
@@ -170,6 +187,31 @@ export function VehicleSearchSidebar({ selectedVin, onSelectVehicle }: VehicleSe
         ) : null}
       </div>
 
+      {trackedVins.length > 0 ? (
+        <div className="rounded-md border border-ink bg-accent/25 p-3 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-ink tabular-nums">
+              {ru.vehicles.selectedForTracking}: {trackedVins.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setTrackedVins([])}
+              className="text-ink/80 hover:text-ink underline underline-offset-2 cursor-pointer"
+            >
+              {ru.vehicles.clearSelection}
+            </button>
+          </div>
+          <Button
+            variant="accent"
+            size="sm"
+            onClick={handleTrackSelected}
+            icon={<MapPin className="h-3.5 w-3.5" />}
+          >
+            {ru.vehicles.trackSelectedButton}
+          </Button>
+        </div>
+      ) : null}
+
       {!canSearch ? (
         <EmptyState
           icon={<Search className="h-6 w-6" />}
@@ -214,53 +256,68 @@ export function VehicleSearchSidebar({ selectedVin, onSelectVehicle }: VehicleSe
               {data.vehicles.map((vehicle: VehicleSearchHit) => {
                 const vin = vehicle.vin;
                 const isSelected = Boolean(vin && selectedVin === vin);
+                const isChecked = Boolean(vin && trackedSet.has(vin));
                 const topMatchType: MatchType = vehicle.matches[0]?.match_type ?? 'filter';
 
                 return (
                   <li key={vin ?? vehicle.matches[0]?.document_id}>
-                    <button
-                      type="button"
-                      disabled={!vin}
-                      onClick={() => {
-                        if (vin) onSelectVehicle(vin);
-                      }}
-                      className={`w-full text-left rounded-md border p-3 transition-colors cursor-pointer ${
+                    <div
+                      className={`flex items-start gap-2.5 rounded-md border p-3 transition-colors ${
                         isSelected
                           ? 'border-ink bg-accent/25'
                           : 'border-ink/20 bg-bg hover:border-ink/60 hover:bg-surface/60'
-                      } disabled:opacity-60 disabled:cursor-not-allowed`}
+                      }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-semibold text-ink truncate">
-                          {vehicle.name ?? vin ?? ru.app.common.notAvailable}
-                        </span>
-                        <Badge variant={MATCH_BADGE_VARIANT[topMatchType]}>
-                          {ru.vehicles.matchTypes[topMatchType]}
-                        </Badge>
-                      </div>
-
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-                        {vin ? <span className="font-mono text-ink">{vin}</span> : null}
-                        {vehicle.plate_number ? (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-medium text-ink">{vehicle.plate_number}</span>
-                          </>
-                        ) : null}
-                      </div>
-
-                      {vehicle.owner_name ? (
-                        <p className="mt-1 truncate text-xs text-muted">{vehicle.owner_name}</p>
+                      {vin ? (
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleTrackedVin(vin)}
+                          aria-label={`${ru.vehicles.selectVehicleCheckbox}: ${vin}`}
+                          className="mt-1 h-4 w-4 shrink-0 accent-ink cursor-pointer"
+                        />
                       ) : null}
 
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        {vehicle.document_types.map((dt) => (
-                          <Badge key={dt} variant="neutral">
-                            {dt}
+                      <button
+                        type="button"
+                        disabled={!vin}
+                        onClick={() => {
+                          if (vin) onSelectVehicle(vin);
+                        }}
+                        className="flex-1 min-w-0 text-left cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-sm font-semibold text-ink truncate">
+                            {vehicle.name ?? vin ?? ru.app.common.notAvailable}
+                          </span>
+                          <Badge variant={MATCH_BADGE_VARIANT[topMatchType]}>
+                            {ru.vehicles.matchTypes[topMatchType]}
                           </Badge>
-                        ))}
-                      </div>
-                    </button>
+                        </div>
+
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+                          {vin ? <span className="font-mono text-ink">{vin}</span> : null}
+                          {vehicle.plate_number ? (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-medium text-ink">{vehicle.plate_number}</span>
+                            </>
+                          ) : null}
+                        </div>
+
+                        {vehicle.owner_name ? (
+                          <p className="mt-1 truncate text-xs text-muted">{vehicle.owner_name}</p>
+                        ) : null}
+
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          {vehicle.document_types.map((dt) => (
+                            <Badge key={dt} variant="neutral">
+                              {dt}
+                            </Badge>
+                          ))}
+                        </div>
+                      </button>
+                    </div>
                   </li>
                 );
               })}

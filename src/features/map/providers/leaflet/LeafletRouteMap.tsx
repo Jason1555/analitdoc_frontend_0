@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
+  AttributionControl,
   CircleMarker,
   MapContainer,
   Marker,
@@ -13,36 +14,59 @@ import {
 import type { TrackingStatus } from '@/api/types';
 import { getMapConfig } from '@/config/map';
 import { ru } from '@/i18n/ru';
+import { splitRoutePathAtPoint } from '../../routeGeometry';
+import { classifyVehicleKind, getVehicleSvgMarkup } from '../../vehicleIcon';
 import type { LatLng, RouteMapMarker, RouteMapProps, RouteMapRoute } from '../../types';
 
 const DEFAULT_CENTER: [number, number] = [55.7558, 37.6176];
 const DEFAULT_ZOOM = 7;
 const MARKER_ANIMATION_MS = 2200;
 
-function buildVehicleDivIcon(status: TrackingStatus): L.DivIcon {
-  if (status === 'delayed') {
-    return L.divIcon({
-      className: 'analitdoc-vehicle-marker',
-      iconSize: [20, 20],
-      iconAnchor: [10, 10],
-      html: `<div style="width:16px;height:16px;margin:2px;background:#b91c1c;border:2px solid #ffffff;transform:rotate(45deg);box-shadow:0 1px 4px rgba(0,0,0,0.45);"></div>`,
-    });
+function statusFillColor(status: TrackingStatus): string {
+  switch (status) {
+    case 'on_time':
+      return '#16a34a';
+    case 'delayed':
+      return '#ea580c';
+    default:
+      return '#5c5a57';
   }
+}
 
-  if (status === 'on_time') {
-    return L.divIcon({
-      className: 'analitdoc-vehicle-marker',
-      iconSize: [20, 20],
-      iconAnchor: [10, 10],
-      html: `<div style="width:16px;height:16px;margin:2px;border-radius:9999px;background:#15803d;border:2px solid #ffffff;box-shadow:0 1px 4px rgba(0,0,0,0.45);"></div>`,
-    });
-  }
+function desaturateHex(hex: string, ratio = 0.68): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return '#9ca3af';
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  if ([r, g, b].some((v) => Number.isNaN(v))) return '#9ca3af';
+  const gray = Math.round(r * 0.299 + g * 0.587 + b * 0.114);
+  const mix = (channel: number) =>
+    Math.round(channel * (1 - ratio) + gray * ratio)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${mix(r)}${mix(g)}${mix(b)}`;
+}
 
+function buildVehicleDivIcon(
+  status: TrackingStatus,
+  vehicleType?: string | null,
+  vehicleName?: string | null,
+): L.DivIcon {
+  const color = statusFillColor(status);
+  const kind = classifyVehicleKind(vehicleType, vehicleName);
+  const svg = getVehicleSvgMarkup(kind, '#ffffff');
+
+  // Anchor is centered on the 10x10 pinpoint dot at the bottom-left (x=6, y=34),
+  // with the vehicle icon chip rendered right beside it on the map.
   return L.divIcon({
     className: 'analitdoc-vehicle-marker',
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
-    html: `<div style="width:14px;height:14px;margin:2px;border-radius:3px;background:#5c5a57;border:2px solid #ffffff;box-shadow:0 1px 4px rgba(0,0,0,0.4);"></div>`,
+    iconSize: [44, 40],
+    iconAnchor: [6, 34],
+    html: `<div style="position:relative;width:44px;height:40px;pointer-events:auto;">
+      <div style="position:absolute;left:1px;top:29px;width:10px;height:10px;border-radius:9999px;background:${color};border:2px solid #181717;box-shadow:0 1px 3px rgba(0,0,0,0.4);"></div>
+      <div style="position:absolute;left:12px;top:2px;width:28px;height:28px;border-radius:6px;background:${color};border:2px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;">${svg}</div>
+    </div>`,
   });
 }
 
@@ -63,7 +87,10 @@ function AnimatedVehicleMarker({
   const currentPosRef = useRef<LatLng>(marker.position);
   const rafRef = useRef<number | null>(null);
 
-  const icon = useMemo(() => buildVehicleDivIcon(marker.status), [marker.status]);
+  const icon = useMemo(
+    () => buildVehicleDivIcon(marker.status, marker.vehicleType, marker.vehicleName),
+    [marker.status, marker.vehicleType, marker.vehicleName],
+  );
 
   useEffect(() => {
     const leafletMarker = markerRef.current;
@@ -120,6 +147,9 @@ function AnimatedVehicleMarker({
 
   const [initialPos] = useState<[number, number]>(() => [marker.position.lat, marker.position.lng]);
 
+  const vehicleKind = classifyVehicleKind(marker.vehicleType, marker.vehicleName);
+  const kindLabel = ru.routesMap.vehicleKinds[vehicleKind];
+
   return (
     <Marker
       ref={markerRef}
@@ -129,10 +159,11 @@ function AnimatedVehicleMarker({
         click: () => onClick?.(marker.id),
       }}
     >
-      <Tooltip direction="top" offset={[0, -10]}>
+      <Tooltip direction="top" offset={[14, -30]}>
         <div className="text-xs leading-snug">
           <div className="font-mono font-semibold text-ink">{marker.vin ?? marker.label}</div>
           {marker.vehicleName ? <div className="text-ink">{marker.vehicleName}</div> : null}
+          <div className="text-muted">{marker.vehicleType ?? kindLabel}</div>
           {marker.statusLabel ? <div className="font-medium">{marker.statusLabel}</div> : null}
           {marker.elapsedMinutes !== null && marker.elapsedMinutes !== undefined ? (
             <div className="tabular-nums text-muted">
@@ -177,10 +208,8 @@ function FitBoundsController({
       coords.push([route.destination.position.lat, route.destination.position.lng]);
     }
 
-    if (coords.length === 0) {
-      for (const m of currentMarkers) {
-        coords.push([m.position.lat, m.position.lng]);
-      }
+    for (const m of currentMarkers) {
+      coords.push([m.position.lat, m.position.lng]);
     }
 
     if (coords.length === 0) return;
@@ -222,7 +251,9 @@ export function LeafletRouteMap({
         zoom={DEFAULT_ZOOM}
         className="h-full w-full z-0"
         scrollWheelZoom
+        attributionControl={false}
       >
+        <AttributionControl position="bottomright" prefix={false} />
         <TileLayer
           url={mapConfig.tileUrl}
           attribution={mapConfig.attribution}
@@ -237,13 +268,42 @@ export function LeafletRouteMap({
         />
 
         {visibleRoutes.map((route) => {
-          const positions: Array<[number, number]> = route.path.map((pt) => [pt.lat, pt.lng]);
+          const split =
+            route.splitPoint && route.path.length >= 2
+              ? splitRoutePathAtPoint(route.path, route.splitPoint)
+              : null;
+
+          const traveledPositions: Array<[number, number]> = split
+            ? split.traveled.map((pt) => [pt.lat, pt.lng])
+            : [];
+          const remainingPositions: Array<[number, number]> = split
+            ? split.remaining.map((pt) => [pt.lat, pt.lng])
+            : route.path.map((pt) => [pt.lat, pt.lng]);
+
           return (
-            <div key={route.id}>
-              <Polyline
-                positions={positions}
-                pathOptions={{ color: route.color, weight: 4, opacity: 0.85 }}
-              />
+            <Fragment key={route.id}>
+              {traveledPositions.length >= 2 ? (
+                <Polyline
+                  positions={traveledPositions}
+                  pathOptions={{
+                    color: desaturateHex(route.color),
+                    weight: 4,
+                    opacity: 0.48,
+                  }}
+                />
+              ) : null}
+
+              {remainingPositions.length >= 2 ? (
+                <Polyline
+                  positions={remainingPositions}
+                  pathOptions={{
+                    color: route.color,
+                    weight: 5,
+                    opacity: 0.95,
+                  }}
+                />
+              ) : null}
+
               <CircleMarker
                 center={[route.start.position.lat, route.start.position.lng]}
                 radius={5}
@@ -258,6 +318,7 @@ export function LeafletRouteMap({
                   {ru.routesMap.startPoint}: {route.start.name}
                 </Tooltip>
               </CircleMarker>
+
               <CircleMarker
                 center={[route.destination.position.lat, route.destination.position.lng]}
                 radius={6}
@@ -272,7 +333,7 @@ export function LeafletRouteMap({
                   {ru.routesMap.endPoint}: {route.destination.name}
                 </Tooltip>
               </CircleMarker>
-            </div>
+            </Fragment>
           );
         })}
 

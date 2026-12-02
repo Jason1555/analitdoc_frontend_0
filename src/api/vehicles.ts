@@ -79,3 +79,7 @@ export function getVehicleDispatches(
     signal,
   });
 }
+
+export function getVehiclesOnRoute(signal?: AbortSignal): Promise<VehicleStatusResponse[]> {
+  return apiRequest<VehicleStatusResponse[]>('/api/vehicles/on-route', { signal });
+}

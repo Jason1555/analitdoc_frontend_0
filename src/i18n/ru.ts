@@ -203,6 +203,10 @@ export const ru = {
     noResultsTitle: 'Транспортные средства не найдены',
     noResultsHint: 'Попробуйте изменить текст запроса или ослабить фильтры.',
     foundCount: 'Найдено ТС',
+    selectedForTracking: 'Выбрано для отслеживания',
+    trackSelectedButton: 'Отслеживать на карте',
+    clearSelection: 'Сбросить выбор',
+    selectVehicleCheckbox: 'Выбрать ТС для отслеживания',
     semanticNotices: {
       no_embeddings:
         'В базе пока нет документов с векторным индексом — показаны только текстовые совпадения.',
@@ -296,9 +300,10 @@ export const ru = {
   routesMap: {
     pageTitle: 'Карта маршрутов и активного транспорта',
     routesPanelTitle: 'Маршруты',
-    vehiclesPanelTitle: 'Транспорт на выбранных маршрутах',
-    allVehiclesEmpty: 'На выбранных маршрутах сейчас нет активных машин.',
-    noRoutesSelected: 'Выберите хотя бы один маршрут для отображения на карте.',
+    vehiclesPanelTitle: 'ТС на маршрутах',
+    allVehiclesEmpty: 'Сейчас нет ТС на активных маршрутах.',
+    noVehiclesSelected: 'Выберите хотя бы одно ТС для отображения на карте.',
+    notOnRouteNotice: 'Некоторые выбранные ТС сейчас не находятся на маршруте:',
     mockUnavailableTitle: 'Источник данных маршрутов недоступен',
     mockUnavailableHint:
       'На сервере отключены тестовые представления (/api/mock/*). Подключите реальный источник парка или включите ANALITDOC_MOCK_VIEWS=1.',
@@ -310,8 +315,18 @@ export const ru = {
     openVehicleCard: 'Открыть карточку ТС',
     startPoint: 'Старт',
     endPoint: 'Финиш',
+    currentPointLabel: 'Текущая позиция',
+    traveledLegend: 'Пройденная часть',
+    remainingLegend: 'Оставшаяся часть',
     tooltipElapsed: 'В пути',
     pollingLabel: 'Обновление позиций каждые 2,5 с',
+    vehicleKinds: {
+      car: 'Легковой',
+      truck: 'Грузовой',
+      van: 'Фургон',
+      bus: 'Автобус',
+      other: 'Транспорт',
+    },
   },
   fieldLabels: {
     vin: 'VIN номер (17 символов, латиница и цифры)',
