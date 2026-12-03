@@ -45,17 +45,17 @@ export function VehiclesPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="border-b border-ink/15 pb-4">
+    <div className="flex flex-col gap-6 lg:h-[calc(100dvh-6.75rem)] lg:min-h-[30rem]">
+      <div className="border-b border-ink/15 pb-4 shrink-0">
         <h1 className="text-xl font-bold text-ink">{ru.vehicles.pageTitle}</h1>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] gap-6 items-start lg:items-stretch lg:flex-1 lg:min-h-0">
+        <div className="lg:col-span-4 flex flex-col lg:min-h-0">
           <VehicleSearchSidebar selectedVin={selectedVin} onSelectVehicle={handleSelectVehicle} />
         </div>
 
-        <section className="lg:col-span-8 flex flex-col gap-4">
+        <section className="lg:col-span-8 flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto">
           {!selectedVin ? (
             <EmptyState
               icon={<CarFront className="h-8 w-8" />}

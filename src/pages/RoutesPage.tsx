@@ -157,12 +157,12 @@ export function RoutesPage({ fleetSource = defaultFleetSource }: RoutesPageProps
   const statusCounts = useMemo(() => {
     let onTime = 0;
     let delayed = 0;
-    for (const v of visibleVehicles) {
+    for (const v of allOnRoute) {
       if (v.status === 'on_time') onTime += 1;
       else if (v.status === 'delayed') delayed += 1;
     }
     return { onTime, delayed };
-  }, [visibleVehicles]);
+  }, [allOnRoute]);
 
   const toggleVehicle = (vin: string) => {
     const next = new Set(selectedVins);
@@ -222,12 +222,9 @@ export function RoutesPage({ fleetSource = defaultFleetSource }: RoutesPageProps
   const routesError = routesQuery.isError ? mapApiError(routesQuery.error) : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-4">
-        <div>
-          <h1 className="text-xl font-bold text-ink">{ru.routesMap.pageTitle}</h1>
-          <p className="mt-1 text-xs text-muted">{ru.routesMap.pollingLabel}</p>
-        </div>
+    <div className="flex flex-col gap-6 lg:h-[calc(100dvh-6.75rem)] lg:min-h-[30rem]">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-4 shrink-0">
+        <h1 className="text-xl font-bold text-ink">{ru.routesMap.pageTitle}</h1>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Badge variant="success" icon={<CheckCircle2 className="h-3.5 w-3.5" />}>
@@ -265,10 +262,10 @@ export function RoutesPage({ fleetSource = defaultFleetSource }: RoutesPageProps
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <aside className="lg:col-span-4 flex flex-col gap-4">
-          <div className="rounded-md border border-ink/20 bg-bg p-4 flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2 border-b border-ink/15 pb-2.5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] gap-6 items-start lg:items-stretch lg:flex-1 lg:min-h-0">
+        <aside className="lg:col-span-4 flex flex-col gap-4 lg:min-h-0">
+          <div className="rounded-md border border-ink/20 bg-bg p-4 flex flex-col gap-3 lg:min-h-0">
+            <div className="flex items-center justify-between gap-2 border-b border-ink/15 pb-2.5 shrink-0">
               <h2 className="text-sm font-semibold text-ink">
                 {ru.routesMap.vehiclesPanelTitle} ({allOnRoute.length})
               </h2>
@@ -291,7 +288,7 @@ export function RoutesPage({ fleetSource = defaultFleetSource }: RoutesPageProps
             {allOnRoute.length === 0 ? (
               <p className="text-xs text-muted">{ru.routesMap.allVehiclesEmpty}</p>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-2 lg:min-h-0 lg:overflow-y-auto lg:-mr-2 lg:pr-2">
                 {allOnRoute.map((v) => {
                   const checked = selectedSet.has(v.vin);
                   const routeInfo = routeById.get(v.routeId);
@@ -387,11 +384,22 @@ export function RoutesPage({ fleetSource = defaultFleetSource }: RoutesPageProps
             )}
 
             {allOnRoute.length > 0 && selectedVins.length === 0 ? (
-              <p className="text-xs text-muted">{ru.routesMap.noVehiclesSelected}</p>
+              <p className="text-xs text-muted shrink-0">{ru.routesMap.noVehiclesSelected}</p>
             ) : null}
           </div>
+        </aside>
 
-          <div className="rounded-md border border-ink/20 bg-surface px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-muted">
+        <section className="lg:col-span-8 flex flex-col gap-3 lg:min-h-0">
+          <RouteMap
+            routes={mapRoutes}
+            markers={mapMarkers}
+            selectedRouteIds={selectedMapRouteIds}
+            fitBounds
+            fitBoundsKey={selectedVins.join(',')}
+            heightClassName="h-[560px] lg:h-auto lg:flex-1 lg:min-h-[20rem]"
+            onMarkerClick={(vin) => navigate(`/vehicles?vin=${encodeURIComponent(vin)}`)}
+          />
+          <div className="rounded-md border border-ink/20 bg-surface px-4 py-3 shrink-0 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-muted">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-1 w-5 rounded bg-ink/30 inline-block" aria-hidden="true" />
               <span>{ru.routesMap.traveledLegend}</span>
@@ -401,18 +409,6 @@ export function RoutesPage({ fleetSource = defaultFleetSource }: RoutesPageProps
               <span>{ru.routesMap.remainingLegend}</span>
             </span>
           </div>
-        </aside>
-
-        <section className="lg:col-span-8 flex flex-col gap-3">
-          <RouteMap
-            routes={mapRoutes}
-            markers={mapMarkers}
-            selectedRouteIds={selectedMapRouteIds}
-            fitBounds
-            fitBoundsKey={selectedVins.join(',')}
-            heightClassName="h-[560px] lg:h-[680px]"
-            onMarkerClick={(vin) => navigate(`/vehicles?vin=${encodeURIComponent(vin)}`)}
-          />
         </section>
       </div>
     </div>

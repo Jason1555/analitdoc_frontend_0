@@ -108,9 +108,6 @@ export const ru = {
       frontRequired: 'Обязательно',
       backTitle: 'Оборотная сторона',
       backOptional: 'Необязательно',
-      singleSlotHint: 'Для ПТС и ЭПТС загружается один файл',
-      stsTwoSidesHint:
-        'Для СТС можно загрузить лицевую сторону и оборот: поля объединятся автоматически',
       dropzonePrompt: 'Перетащите JPG или PNG сюда или выберите файл',
       dropzoneFormats: 'JPG, PNG · до 12 МБ',
       replace: 'Заменить',
@@ -124,18 +121,13 @@ export const ru = {
       title: 'Идёт распознавание документа…',
       elapsed: 'Прошло',
       secondsSuffix: 'с',
-      firstScanNote:
-        'Первый скан обрабатывается дольше обычного — на сервере загружаются модели OCR.',
       cancelButton: 'Отменить ожидание',
-      cancelNote:
-        'Отмена прекращает ожидание в браузере, но текущая задача на сервере доработает до завершения.',
     },
     review: {
       scansTitle: 'Загруженные сканы',
       zoomIn: 'Увеличить',
       zoomOut: 'Уменьшить',
       resetZoom: 'Сбросить масштаб',
-      panHint: 'Перетаскивайте скан мышью при увеличении',
       formTitle: 'Проверка распознанных полей',
       confidenceLabel: 'Уверенность распознавания',
       confidenceMissing: 'Не оценена',
@@ -232,9 +224,6 @@ export const ru = {
       docId: 'ID',
       createdAt: 'Сохранено',
       confidence: 'Уверенность',
-      semanticIndexed: 'Индекс поиска',
-      yes: 'Да',
-      no: 'Нет',
     },
     statusTab: {
       unknownTitle: 'ТС не зарегистрировано во внешней системе',
@@ -244,7 +233,6 @@ export const ru = {
       checkedAtLabel: 'Проверено',
       locationLabel: 'Координаты',
       locationUnknown: 'Координаты отсутствуют',
-      pollingNote: 'Автообновление каждые 5 с, пока вкладка открыта',
       statuses: {
         not_on_route: 'Не в пути',
         on_time: 'В пути, успевает',
@@ -319,7 +307,6 @@ export const ru = {
     traveledLegend: 'Пройденная часть',
     remainingLegend: 'Оставшаяся часть',
     tooltipElapsed: 'В пути',
-    pollingLabel: 'Обновление позиций каждые 2,5 с',
     vehicleKinds: {
       car: 'Легковой',
       truck: 'Грузовой',

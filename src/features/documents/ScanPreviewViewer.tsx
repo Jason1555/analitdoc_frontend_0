@@ -12,15 +12,44 @@ export interface ScanPreviewViewerProps {
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
 const ZOOM_STEP = 0.5;
+const WHEEL_STEP = 0.25;
+const NO_OFFSET = { x: 0, y: 0 };
+
+interface View {
+  zoom: number;
+  offset: { x: number; y: number };
+}
+
+function applyZoom(view: View, delta: number): View {
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number((view.zoom + delta).toFixed(2))));
+  return { zoom, offset: zoom === MIN_ZOOM ? NO_OFFSET : view.offset };
+}
 
 export function ScanPreviewViewer({ files, recognizedFiles = [] }: ScanPreviewViewerProps) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [zoom, setZoom] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [view, setView] = useState<View>({ zoom: MIN_ZOOM, offset: NO_OFFSET });
+  const { zoom, offset } = view;
+  const setOffset = (next: View['offset']) => setView((v) => ({ ...v, offset: next }));
   const [dragging, setDragging] = useState(false);
   const dragStartRef = useRef<{ x: number; y: number; origX: number; origY: number } | null>(null);
 
   const safeIndex = activeIndex < files.length ? activeIndex : 0;
+
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const hasFiles = files.length > 0;
+
+  // Колесо масштабирует скан и не прокручивает страницу. React вешает onWheel как passive,
+  // из-за чего preventDefault() в нём не работает, поэтому слушатель добавляется напрямую.
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setView((v) => applyZoom(v, e.deltaY < 0 ? WHEEL_STEP : -WHEEL_STEP));
+    };
+    viewport.addEventListener('wheel', onWheel, { passive: false });
+    return () => viewport.removeEventListener('wheel', onWheel);
+  }, [hasFiles]);
 
   const objectUrls = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
 
@@ -32,10 +61,7 @@ export function ScanPreviewViewer({ files, recognizedFiles = [] }: ScanPreviewVi
     };
   }, [objectUrls]);
 
-  const resetView = () => {
-    setZoom(1);
-    setOffset({ x: 0, y: 0 });
-  };
+  const resetView = () => setView({ zoom: MIN_ZOOM, offset: NO_OFFSET });
 
   const handleSelectTab = (idx: number) => {
     setActiveIndex(idx);
@@ -83,11 +109,7 @@ export function ScanPreviewViewer({ files, recognizedFiles = [] }: ScanPreviewVi
             variant="secondary"
             size="sm"
             disabled={zoom <= MIN_ZOOM}
-            onClick={() => {
-              const next = Math.max(MIN_ZOOM, zoom - ZOOM_STEP);
-              setZoom(next);
-              if (next === 1) setOffset({ x: 0, y: 0 });
-            }}
+            onClick={() => setView((v) => applyZoom(v, -ZOOM_STEP))}
             aria-label={ru.documents.review.zoomOut}
             icon={<ZoomOut className="h-3.5 w-3.5" />}
           />
@@ -98,7 +120,7 @@ export function ScanPreviewViewer({ files, recognizedFiles = [] }: ScanPreviewVi
             variant="secondary"
             size="sm"
             disabled={zoom >= MAX_ZOOM}
-            onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + ZOOM_STEP))}
+            onClick={() => setView((v) => applyZoom(v, ZOOM_STEP))}
             aria-label={ru.documents.review.zoomIn}
             icon={<ZoomIn className="h-3.5 w-3.5" />}
           />
@@ -114,18 +136,10 @@ export function ScanPreviewViewer({ files, recognizedFiles = [] }: ScanPreviewVi
       </div>
 
       <div
-        className={`relative h-[480px] lg:h-[620px] w-full overflow-hidden bg-surface select-none flex items-center justify-center ${
+        ref={viewportRef}
+        className={`relative h-[480px] lg:h-[620px] w-full overflow-hidden overscroll-contain bg-surface select-none flex items-center justify-center ${
           zoom > 1 ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
         }`}
-        onWheel={(e) => {
-          e.preventDefault();
-          const delta = e.deltaY < 0 ? 0.25 : -0.25;
-          setZoom((prev) => {
-            const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number((prev + delta).toFixed(2))));
-            if (next === 1) setOffset({ x: 0, y: 0 });
-            return next;
-          });
-        }}
         onPointerDown={(e) => {
           if (zoom <= 1) return;
           setDragging(true);
@@ -186,7 +200,6 @@ export function ScanPreviewViewer({ files, recognizedFiles = [] }: ScanPreviewVi
             </>
           ) : null}
         </div>
-        <span>{ru.documents.review.panHint}</span>
       </div>
     </div>
   );

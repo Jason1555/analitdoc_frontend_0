@@ -129,10 +129,11 @@ export function HealthIndicator() {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="inline-flex items-center gap-2 rounded-md border border-ink/20 bg-bg px-3 py-1.5 text-xs font-medium text-ink hover:border-ink transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        aria-label={statusText}
+        title={statusText}
+        className="inline-flex items-center justify-center rounded-md border border-ink/20 bg-bg px-3 py-1.5 text-xs font-medium text-ink hover:border-ink transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
-        <span>{statusText}</span>
       </button>
 
       {open ? (

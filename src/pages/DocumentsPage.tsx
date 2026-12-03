@@ -279,11 +279,6 @@ export function DocumentsPage() {
                 );
               })}
             </div>
-            <p className="text-xs text-muted">
-              {documentType === 'СТС'
-                ? ru.documents.upload.stsTwoSidesHint
-                : ru.documents.upload.singleSlotHint}
-            </p>
           </div>
 
           {recognizeError ? (
@@ -354,9 +349,6 @@ export function DocumentsPage() {
           <div className="w-full h-1.5 overflow-hidden rounded-full bg-surface border border-ink/15">
             <div className="h-full w-1/3 bg-accent animate-pulse rounded-full" />
           </div>
-          <p className="text-xs text-muted leading-relaxed">
-            {ru.documents.recognizing.firstScanNote}
-          </p>
           <div className="pt-2 flex flex-col items-center gap-2">
             <Button
               variant="secondary"
@@ -366,7 +358,6 @@ export function DocumentsPage() {
             >
               {ru.documents.recognizing.cancelButton}
             </Button>
-            <p className="text-[11px] text-muted max-w-md">{ru.documents.recognizing.cancelNote}</p>
           </div>
         </div>
       ) : null}

@@ -114,7 +114,6 @@ export function VehicleStatusTab({ vin }: { vin: string }) {
           <StatusBadge status={data.status} label={data.status_label} />
 
           <div className="flex items-center gap-3 text-xs text-muted">
-            <span>{ru.vehicles.statusTab.pollingNote}</span>
             <Button
               variant="ghost"
               size="sm"

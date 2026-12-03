@@ -141,13 +141,6 @@ export function VehicleDocumentsTab({ vin }: { vin: string }) {
                     </span>
                   </>
                 ) : null}
-                <span aria-hidden="true">·</span>
-                <span>
-                  {ru.vehicles.documentsTab.semanticIndexed}:{' '}
-                  {doc.semantic_indexed
-                    ? ru.vehicles.documentsTab.yes
-                    : ru.vehicles.documentsTab.no}
-                </span>
               </div>
             </div>
 

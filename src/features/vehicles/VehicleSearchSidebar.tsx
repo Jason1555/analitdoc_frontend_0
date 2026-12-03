@@ -108,8 +108,8 @@ export function VehicleSearchSidebar({ selectedVin, onSelectVehicle }: VehicleSe
       : mappedError?.message;
 
   return (
-    <aside className="flex flex-col gap-4 rounded-md border border-ink/20 bg-bg p-4">
-      <div className="flex flex-col gap-2.5">
+    <aside className="flex flex-col gap-4 rounded-md border border-ink/20 bg-bg p-4 lg:min-h-0">
+      <div className="flex flex-col gap-2.5 shrink-0">
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -138,13 +138,15 @@ export function VehicleSearchSidebar({ selectedVin, onSelectVehicle }: VehicleSe
             onClick={() => setFiltersOpen((prev) => !prev)}
             icon={<SlidersHorizontal className="h-3.5 w-3.5" />}
           >
-            {ru.vehicles.filtersToggle}
-            {activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
-            {filtersOpen ? (
-              <ChevronUp className="h-3.5 w-3.5 ml-1" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5 ml-1" />
-            )}
+            <span className="inline-flex items-center gap-1">
+              {ru.vehicles.filtersToggle}
+              {activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
+              {filtersOpen ? (
+                <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+              )}
+            </span>
           </Button>
 
           {activeFiltersCount > 0 ? (
@@ -188,7 +190,7 @@ export function VehicleSearchSidebar({ selectedVin, onSelectVehicle }: VehicleSe
       </div>
 
       {trackedVins.length > 0 ? (
-        <div className="rounded-md border border-ink bg-accent/25 p-3 flex flex-col gap-2.5">
+        <div className="rounded-md border border-ink bg-accent/25 p-3 flex flex-col gap-2.5 shrink-0">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-ink tabular-nums">
               {ru.vehicles.selectedForTracking}: {trackedVins.length}
@@ -212,119 +214,121 @@ export function VehicleSearchSidebar({ selectedVin, onSelectVehicle }: VehicleSe
         </div>
       ) : null}
 
-      {!canSearch ? (
-        <EmptyState
-          icon={<Search className="h-6 w-6" />}
-          title={ru.vehicles.emptyQueryTitle}
-          description={ru.vehicles.emptyQueryHint}
-        />
-      ) : isFetching && !data ? (
-        <div className="flex items-center justify-center gap-2 py-8 text-muted">
-          <Spinner size="md" />
-          <span className="text-xs">{ru.app.common.loading}</span>
-        </div>
-      ) : mappedError && errorMessage ? (
-        <ErrorState
-          title={mappedError.title}
-          message={errorMessage}
-          onRetry={mappedError.canRetry ? () => void refetch() : undefined}
-        />
-      ) : data ? (
-        <div className="flex flex-col gap-3">
-          {semanticNotice ? (
-            <div className="flex items-start gap-2 rounded border border-ink/20 bg-surface px-3 py-2 text-xs text-muted">
-              <Info className="h-4 w-4 shrink-0 mt-0.5 text-ink" />
-              <span>{semanticNotice}</span>
-            </div>
-          ) : null}
-
-          <div className="flex items-center justify-between text-xs text-muted">
-            <span>
-              {ru.vehicles.foundCount}:{' '}
-              <strong className="text-ink tabular-nums">{data.count}</strong>
-            </span>
-            {isFetching ? <Spinner size="sm" /> : null}
+      <div className="lg:min-h-0 lg:overflow-y-auto lg:-mr-2 lg:pr-2">
+        {!canSearch ? (
+          <EmptyState
+            icon={<Search className="h-6 w-6" />}
+            title={ru.vehicles.emptyQueryTitle}
+            description={ru.vehicles.emptyQueryHint}
+          />
+        ) : isFetching && !data ? (
+          <div className="flex items-center justify-center gap-2 py-8 text-muted">
+            <Spinner size="md" />
+            <span className="text-xs">{ru.app.common.loading}</span>
           </div>
+        ) : mappedError && errorMessage ? (
+          <ErrorState
+            title={mappedError.title}
+            message={errorMessage}
+            onRetry={mappedError.canRetry ? () => void refetch() : undefined}
+          />
+        ) : data ? (
+          <div className="flex flex-col gap-3">
+            {semanticNotice ? (
+              <div className="flex items-start gap-2 rounded border border-ink/20 bg-surface px-3 py-2 text-xs text-muted">
+                <Info className="h-4 w-4 shrink-0 mt-0.5 text-ink" />
+                <span>{semanticNotice}</span>
+              </div>
+            ) : null}
 
-          {data.vehicles.length === 0 ? (
-            <EmptyState
-              title={ru.vehicles.noResultsTitle}
-              description={ru.vehicles.noResultsHint}
-            />
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {data.vehicles.map((vehicle: VehicleSearchHit) => {
-                const vin = vehicle.vin;
-                const isSelected = Boolean(vin && selectedVin === vin);
-                const isChecked = Boolean(vin && trackedSet.has(vin));
-                const topMatchType: MatchType = vehicle.matches[0]?.match_type ?? 'filter';
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span>
+                {ru.vehicles.foundCount}:{' '}
+                <strong className="text-ink tabular-nums">{data.count}</strong>
+              </span>
+              {isFetching ? <Spinner size="sm" /> : null}
+            </div>
 
-                return (
-                  <li key={vin ?? vehicle.matches[0]?.document_id}>
-                    <div
-                      className={`flex items-start gap-2.5 rounded-md border p-3 transition-colors ${
-                        isSelected
-                          ? 'border-ink bg-accent/25'
-                          : 'border-ink/20 bg-bg hover:border-ink/60 hover:bg-surface/60'
-                      }`}
-                    >
-                      {vin ? (
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => toggleTrackedVin(vin)}
-                          aria-label={`${ru.vehicles.selectVehicleCheckbox}: ${vin}`}
-                          className="mt-1 h-4 w-4 shrink-0 accent-ink cursor-pointer"
-                        />
-                      ) : null}
+            {data.vehicles.length === 0 ? (
+              <EmptyState
+                title={ru.vehicles.noResultsTitle}
+                description={ru.vehicles.noResultsHint}
+              />
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {data.vehicles.map((vehicle: VehicleSearchHit) => {
+                  const vin = vehicle.vin;
+                  const isSelected = Boolean(vin && selectedVin === vin);
+                  const isChecked = Boolean(vin && trackedSet.has(vin));
+                  const topMatchType: MatchType = vehicle.matches[0]?.match_type ?? 'filter';
 
-                      <button
-                        type="button"
-                        disabled={!vin}
-                        onClick={() => {
-                          if (vin) onSelectVehicle(vin);
-                        }}
-                        className="flex-1 min-w-0 text-left cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  return (
+                    <li key={vin ?? vehicle.matches[0]?.document_id}>
+                      <div
+                        className={`flex items-start gap-2.5 rounded-md border p-3 transition-colors ${
+                          isSelected
+                            ? 'border-ink bg-accent/25'
+                            : 'border-ink/20 bg-bg hover:border-ink/60 hover:bg-surface/60'
+                        }`}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="text-sm font-semibold text-ink truncate">
-                            {vehicle.name ?? vin ?? ru.app.common.notAvailable}
-                          </span>
-                          <Badge variant={MATCH_BADGE_VARIANT[topMatchType]}>
-                            {ru.vehicles.matchTypes[topMatchType]}
-                          </Badge>
-                        </div>
-
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-                          {vin ? <span className="font-mono text-ink">{vin}</span> : null}
-                          {vehicle.plate_number ? (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-medium text-ink">{vehicle.plate_number}</span>
-                            </>
-                          ) : null}
-                        </div>
-
-                        {vehicle.owner_name ? (
-                          <p className="mt-1 truncate text-xs text-muted">{vehicle.owner_name}</p>
+                        {vin ? (
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleTrackedVin(vin)}
+                            aria-label={`${ru.vehicles.selectVehicleCheckbox}: ${vin}`}
+                            className="mt-1 h-4 w-4 shrink-0 accent-ink cursor-pointer"
+                          />
                         ) : null}
 
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          {vehicle.document_types.map((dt) => (
-                            <Badge key={dt} variant="neutral">
-                              {dt}
+                        <button
+                          type="button"
+                          disabled={!vin}
+                          onClick={() => {
+                            if (vin) onSelectVehicle(vin);
+                          }}
+                          className="flex-1 min-w-0 text-left cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-sm font-semibold text-ink truncate">
+                              {vehicle.name ?? vin ?? ru.app.common.notAvailable}
+                            </span>
+                            <Badge variant={MATCH_BADGE_VARIANT[topMatchType]}>
+                              {ru.vehicles.matchTypes[topMatchType]}
                             </Badge>
-                          ))}
-                        </div>
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      ) : null}
+                          </div>
+
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+                            {vin ? <span className="font-mono text-ink">{vin}</span> : null}
+                            {vehicle.plate_number ? (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-medium text-ink">{vehicle.plate_number}</span>
+                              </>
+                            ) : null}
+                          </div>
+
+                          {vehicle.owner_name ? (
+                            <p className="mt-1 truncate text-xs text-muted">{vehicle.owner_name}</p>
+                          ) : null}
+
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            {vehicle.document_types.map((dt) => (
+                              <Badge key={dt} variant="neutral">
+                                {dt}
+                              </Badge>
+                            ))}
+                          </div>
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        ) : null}
+      </div>
     </aside>
   );
 }
